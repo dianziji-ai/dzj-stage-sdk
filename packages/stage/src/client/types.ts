@@ -75,6 +75,9 @@ export type StageCharacter = { names: string[]; image: string; desc: string; voi
 /** stage.speak 念好的一句（0.4.0）：url＝音频地址（mp3/wav，舞台自己播）；cost＝这次扣了多少能量（同一句重听＝0，cached＝true） */
 export type StageSpeech = { url: string; cost: number; cached: boolean }
 
+/** 舞台内购买的结果（stage.purchase()）：amount＝这样东西扣的能量；charged＝这一次有没有真扣（同一局买过的再买是 false）；balance＝玩家余额 */
+export type StagePurchase = { item: string; amount: number; charged: boolean; balance: number }
+
 /** 图册里的一张图：thumb＝缩略图（格子用，只取第一帧），src＝原图（点开看） */
 export type StageGalleryImage = { src: string; thumb: string }
 

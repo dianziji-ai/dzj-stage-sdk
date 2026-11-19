@@ -4,7 +4,7 @@
  * 只用这一层（Vue / 原生 JS / 自己管状态）就从 @dianziji/stage/client 引。消息格式见 protocol.ts、docs/bridge.md。
  */
 import { isBridgeMessage, PROTOCOL, STAGE_TOOLS, type StageMethod, type StageTool, type ToSite } from './protocol'
-import type { StageErrorCode, StageFound, StageGallery, StageSave, StageSnapshot, StageSpeech } from './types'
+import type { StageErrorCode, StageFound, StageGallery, StageSave, StageSnapshot, StagePurchase, StageSpeech } from './types'
 
 declare const __SDK_VERSION__: string | undefined
 /** 握手时报给网站的 SDK 版本（排查用） */
@@ -99,7 +99,14 @@ export type StageClient = {
    * 存档（整份覆盖，null 清空）。存好了广播 { type: 'save', state, source }。
    * opts.source：谁存的（默认 'app'）。一般交给存档器（createSaver）处理。
    */
-  save: (state: StageSave | null, opts?: { source?: SaveSource }) => Promise<{ size: number }>
+  save: (state: StageSave | null, opts?: { source?: SaveSource; persist?: boolean }) => Promise<{ size: number }>
+  /**
+   * 舞台内购买（0.9.0）：花玩家的能量解锁舞台里的一样东西，网站记一笔和聊天同口径的消费（算在这张卡、这一局上，绑定能量可付）。
+   * item＝这样东西的编号（字母数字和 _ . : -，最长 64），同一局同一样只扣一次——再买一次不扣，charged＝false。
+   * amount＝要扣的能量。能量不够抛 StageError（code＝insufficient，充值框由网站弹），一分不扣。
+   * 买到了记进你自己的存档（网站不替你记买过什么）：`await stage.save({...}, { persist: true })`。
+   */
+  purchase: (item: string, amount: number, opts?: { title?: string }) => Promise<StagePurchase>
   /** 图册（和网站画廊同一套解锁规则；打开图册时再调） */
   gallery: () => Promise<StageGallery>
   /**
@@ -285,13 +292,15 @@ export function createStage(opts: { parent?: Window; self?: Window } = {}): Stag
     },
 
     async save(state, o) {
-      const r = await request<{ size: number }>('save', { state })
+      // persist（0.9.0）：还没发过言也立刻落库（网站现在就建好这一局）。纯游戏舞台从不发言，不加它存档只留在这次打开里
+      const r = await request<{ size: number }>('save', o?.persist ? { state, persist: true } : { state })
       emit({ type: 'save', state, source: o?.source ?? 'app' })
       return r
     },
 
     gallery: () => request<StageGallery>('gallery'),
 
+    purchase: (item, amount, o) => request<StagePurchase>('purchase', { item, amount, ...(o?.title ? { title: o.title } : {}) }),
     speak: (line) => request<StageSpeech>('speak', { who: line.who, text: line.text, emotion: line.emotion ?? '' }),
 
     open(tool) {
