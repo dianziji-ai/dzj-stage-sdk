@@ -208,6 +208,36 @@ describe('请求', () => {
     expect((e as StageError).retryable).toBe(false)
   })
 
+  it('剧情生图（0.10.0）：draw 带提示词 / 回复编号 / 参考图（可选尺寸、模型）；drawings / keep / drawModels 原样转给网站', async () => {
+    const { site, stage } = await connected()
+    const job = { id: 7, status: 'queued', url: '', saved: '', error: '' }
+    const p = stage.draw({ prompt: '她在天台', messageId: 12, images: ['https://r2.test/ref.webp'], size: '1296x1728', model: 'flash' })
+    const r = site.lastRequest()
+    expect(r).toMatchObject({ method: 'draw', args: { prompt: '她在天台', messageId: 12, images: ['https://r2.test/ref.webp'], size: '1296x1728', model: 'flash' } })
+    site.reply(r.id!, job)
+    await expect(p).resolves.toEqual(job)
+    // 不给参考图 / 尺寸 / 模型：images 给空数组，另外两样不带
+    const q = stage.draw({ prompt: '只有文字', messageId: 13 })
+    expect(site.lastRequest().args).toEqual({ prompt: '只有文字', messageId: 13, images: [] })
+    site.reply(site.lastRequest().id!, job)
+    await q
+
+    const d = stage.drawings()
+    expect(site.lastRequest()).toMatchObject({ method: 'drawings' })
+    site.reply(site.lastRequest().id!, [job])
+    await expect(d).resolves.toEqual([job])
+
+    const k = stage.keep(7)
+    expect(site.lastRequest()).toMatchObject({ method: 'keep', args: { id: 7 } })
+    site.reply(site.lastRequest().id!, { ...job, status: 'succeeded', saved: 'https://r2.test/s.webp' })
+    await expect(k).resolves.toMatchObject({ saved: 'https://r2.test/s.webp' })
+
+    const m = stage.drawModels()
+    expect(site.lastRequest()).toMatchObject({ method: 'drawModels' })
+    site.reply(site.lastRequest().id!, [{ id: 'flash', name: 'Flash', price: 100, isDefault: true }])
+    await expect(m).resolves.toHaveLength(1)
+  })
+
   it('网站拒了：抛 StageError（code / 中文原因），同时广播一次 error', async () => {
     const { site, stage } = await connected()
     const events: StageEvent[] = []
