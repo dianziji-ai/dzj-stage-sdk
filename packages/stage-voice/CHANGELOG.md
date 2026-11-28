@@ -2,6 +2,12 @@
 
 官方维护的版本记录，发布在 npm。升级：`npm update @dianziji/stage`（或对应包名）。新版本由 Changesets 自动生成在最上面。
 
+## 0.2.0
+
+### Minor Changes
+
+- 76666c7: useVoice 加 `minChars`：一句至少几个字才念（默认还是 2）。角色话少、「嗯」「早」也该出声的卡传 1。
+
 ## 0.1.2
 
 ### Patch Changes
