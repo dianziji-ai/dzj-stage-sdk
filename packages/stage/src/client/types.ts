@@ -78,6 +78,32 @@ export type StageSpeech = { url: string; cost: number; cached: boolean }
 /** 舞台内购买的结果（stage.purchase()）：amount＝这样东西扣的能量；charged＝这一次有没有真扣（同一局买过的再买是 false）；balance＝玩家余额 */
 export type StagePurchase = { item: string; amount: number; charged: boolean; balance: number }
 
+/**
+ * 剧情生图的一张图（stage.draw() / stage.drawings()，0.10.0）：
+ *   id＝这一单的编号（keep 用它）；messageId＝画的是哪条 AI 回复；prompt＝发去出图的提示词原文（一条回复画了好几张时靠它分辨）；
+ *   status＝queued / running 还在画 · succeeded 画好了 · failed 没画成（能量已退，error＝原因）；
+ *   url＝画好的图，★临时地址，过一阵会失效；saved＝玩家存进素材库后的永久地址（没存＝''）——显示时 saved 优先；
+ *   cost＝这一单扣的能量。
+ */
+export type StageDrawing = {
+  id: number
+  messageId: number | null
+  prompt: string
+  status: 'queued' | 'running' | 'succeeded' | 'failed'
+  url: string
+  saved: string
+  cost: number
+  error: string
+}
+
+/**
+ * 剧情生图能选的一档出图模型（stage.drawModels()，0.10.0）：和网站生图工坊里能选的是同一批。
+ *   id＝传给 draw 的 model；name＝给玩家看的名字；price＝一张图扣多少能量（没算玩家的等级折扣）；
+ *   refPrice / refFree＝参考图另收多少：超过 refFree 张的每张加 refPrice（不另收＝0）；
+ *   isDefault＝网站默认用的那一档；paused＝这一档正在维护，先别选。
+ */
+export type StageDrawModel = { id: string; name: string; price: number; refPrice: number; refFree: number; isDefault: boolean; paused: boolean }
+
 /** 图册里的一张图：thumb＝缩略图（格子用，只取第一帧），src＝原图（点开看） */
 export type StageGalleryImage = { src: string; thumb: string }
 

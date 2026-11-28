@@ -39,6 +39,11 @@ export type UseVoiceOptions = {
    * （限流按整个阿里账号算，人一多自动配音撑不住；柳月儿 2026-10-09 先只做单句）。
    */
   auto?: boolean
+  /**
+   * 一句至少几个字才念（默认 2：一个字的多半是语气词，不值得花一次请求）。
+   * 角色本来就话少、「嗯」「早」也该出声的卡传 1。
+   */
+  minChars?: number
   /** 测试用：换设置 store */
   store?: SettingsStore
 }
@@ -97,8 +102,8 @@ export function useVoice(o: UseVoiceOptions): Voice {
     () => o.stage.snapshot()?.characters ?? EMPTY,
   )
   const plan = useMemo(
-    () => planLines(o.lines, characters, { maxLine: v.maxLine, maxTurn: v.maxTurn, streaming: o.streaming }),
-    [o.lines, characters, v.maxLine, v.maxTurn, o.streaming],
+    () => planLines(o.lines, characters, { maxLine: v.maxLine, maxTurn: v.maxTurn, minChars: o.minChars, streaming: o.streaming }),
+    [o.lines, characters, v.maxLine, v.maxTurn, o.minChars, o.streaming],
   )
 
   const [notice, setNotice] = useState<string | null>(null)

@@ -4,7 +4,7 @@
  * 只用这一层（Vue / 原生 JS / 自己管状态）就从 @dianziji/stage/client 引。消息格式见 protocol.ts、docs/bridge.md。
  */
 import { isBridgeMessage, PROTOCOL, STAGE_TOOLS, type StageMethod, type StageTool, type ToSite } from './protocol'
-import type { StageErrorCode, StageFound, StageGallery, StageSave, StageSnapshot, StagePurchase, StageSpeech } from './types'
+import type { StageDrawModel, StageDrawing, StageErrorCode, StageFound, StageGallery, StageSave, StageSnapshot, StagePurchase, StageSpeech } from './types'
 
 declare const __SDK_VERSION__: string | undefined
 /** 握手时报给网站的 SDK 版本（排查用） */
@@ -107,6 +107,20 @@ export type StageClient = {
    * 买到了记进你自己的存档（网站不替你记买过什么）：`await stage.save({...}, { persist: true })`。
    */
   purchase: (item: string, amount: number, opts?: { title?: string }) => Promise<StagePurchase>
+  /**
+   * 剧情生图（0.10.0）：请网站按提示词画一张图，和网站聊天页的「剧情生图」是同一个出图入口、同一个价钱，扣玩家的能量。
+   * prompt＝提示词；images＝参考图地址（锁人物 / 画风，可不给）；messageId＝画的是哪条 AI 回复（历史里那条消息的 id，必须给）；size＝尺寸（如 '1296x1728'，不给用默认）；model＝用哪一档模型（drawModels() 里的 id，不给用网站默认的）。
+   * ★马上返回（status＝queued，cost＝已经扣的能量），图还没好：之后隔几秒调 drawings() 看它画好没有；没画成会自动退能量。
+   * 能量不够 / 账号还没开通生图 → StageError('insufficient')（网站自己弹充值）；同一条回复已经有一张在画 → 'busy'。
+   * ★别替玩家点：出图要花能量，放一个占位让玩家自己点了再调。
+   */
+  draw: (o: { prompt: string; messageId: number; images?: string[]; size?: string; model?: string }) => Promise<StageDrawing>
+  /** 剧情生图能选哪几档模型、各多少钱（0.10.0）：给玩家挑的时候调一次；draw 不传 model 就用网站默认的那一档 */
+  drawModels: () => Promise<StageDrawModel[]>
+  /** 这一局画过的图（0.10.0，新的在前，最多 50 张）：进游戏时调一次把画过的图接回来；有图还在画时隔几秒调一次 */
+  drawings: () => Promise<StageDrawing[]>
+  /** 把画好的一张图存进玩家的素材库（0.10.0）：画好的图是临时地址、会失效，玩家想留下就存——返回的 saved 是永久地址。存过的再存直接返回 */
+  keep: (id: number) => Promise<StageDrawing>
   /** 图册（和网站画廊同一套解锁规则；打开图册时再调） */
   gallery: () => Promise<StageGallery>
   /**
@@ -302,6 +316,11 @@ export function createStage(opts: { parent?: Window; self?: Window } = {}): Stag
 
     purchase: (item, amount, o) => request<StagePurchase>('purchase', { item, amount, ...(o?.title ? { title: o.title } : {}) }),
     speak: (line) => request<StageSpeech>('speak', { who: line.who, text: line.text, emotion: line.emotion ?? '' }),
+
+    draw: (o) => request<StageDrawing>('draw', { prompt: o.prompt, messageId: o.messageId, images: o.images ?? [], ...(o.size ? { size: o.size } : {}), ...(o.model ? { model: o.model } : {}) }),
+    drawModels: () => request<StageDrawModel[]>('drawModels'),
+    drawings: () => request<StageDrawing[]>('drawings'),
+    keep: (id) => request<StageDrawing>('keep', { id }),
 
     open(tool) {
       if (!parent || !snap || !STAGE_TOOLS.includes(tool)) return false

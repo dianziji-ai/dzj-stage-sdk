@@ -20,8 +20,8 @@ export const PROTOCOL = 1
 export type StageTool = 'model' | 'mod' | 'session' | 'memory' | 'chat' | 'bgm' | 'voice' | 'launch'
 export const STAGE_TOOLS: readonly StageTool[] = ['model', 'mod', 'session', 'memory', 'chat', 'bgm', 'voice', 'launch']
 
-/** 舞台能请网站做的事（speak＝0.4.0 角色配音 · music＝0.7.0 背景音乐切歌 · find＝0.7.0 按分区找回复 · purchase＝0.9.0 舞台内购买） */
-export type StageMethod = 'send' | 'stop' | 'regenerate' | 'older' | 'save' | 'gallery' | 'open' | 'speak' | 'music' | 'find' | 'purchase'
+/** 舞台能请网站做的事（speak＝0.4.0 角色配音 · music＝0.7.0 背景音乐切歌 · find＝0.7.0 按分区找回复 · purchase＝0.9.0 舞台内购买 · draw / drawings / keep / drawModels＝0.10.0 剧情生图） */
+export type StageMethod = 'send' | 'stop' | 'regenerate' | 'older' | 'save' | 'gallery' | 'open' | 'speak' | 'music' | 'find' | 'purchase' | 'draw' | 'drawings' | 'keep' | 'drawModels'
 
 type Envelope<T extends string, D> = { dzj: 'stage'; v: typeof PROTOCOL; type: T } & D
 
